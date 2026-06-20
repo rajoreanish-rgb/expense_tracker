@@ -1,0 +1,166 @@
+{
+  "info": {
+    "name": "Expense Tracker (FastAPI + Supabase)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Tests the cookie/JWT-based, server-rendered Expense Tracker. Postman automatically stores and resends the 'token' cookie set by /login, so run requests in order (Register -> Login -> the rest)."
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "month", "value": "2026-06" },
+    { "key": "expense_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "username", "value": "testuser1" },
+            { "key": "password", "value": "TestPass123" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] },
+        "description": "Creates a new account. Expect HTML response containing 'Account created!'. Returns 200 either way (success or 'username taken' shown in the HTML body)."
+      }
+    },
+    {
+      "name": "2. Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "username", "value": "testuser1" },
+            { "key": "password", "value": "TestPass123" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] },
+        "description": "On success, returns a 303 redirect to /dashboard and sets an httponly 'token' cookie. Postman's cookie jar stores it automatically and will send it on every following request to this domain - that's what keeps you 'logged in' for the rest of the requests below. In Postman Settings, make sure 'Automatically follow redirects' can stay ON or OFF, either is fine; the cookie is set either way."
+      }
+    },
+    {
+      "name": "3. Dashboard (protected)",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/dashboard", "host": ["{{base_url}}"], "path": ["dashboard"] },
+        "description": "Requires the 'token' cookie from step 2. Returns the dashboard HTML page with totals."
+      }
+    },
+    {
+      "name": "4. Add Expense",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "amount", "value": "499.99" },
+            { "key": "category", "value": "Food" },
+            { "key": "description", "value": "Postman test expense" },
+            { "key": "date", "value": "2026-06-15" },
+            { "key": "month", "value": "{{month}}" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/expenses/add", "host": ["{{base_url}}"], "path": ["expenses", "add"] },
+        "description": "Requires the 'token' cookie. On success, returns 303 redirect to /expenses?month=2026-06. Check the Supabase 'expenses' table to confirm the new row, and copy its 'id' into the {{expense_id}} variable for step 6."
+      }
+    },
+    {
+      "name": "5. View Expenses",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/expenses?month={{month}}",
+          "host": ["{{base_url}}"],
+          "path": ["expenses"],
+          "query": [ { "key": "month", "value": "{{month}}" } ]
+        },
+        "description": "Requires the 'token' cookie. Returns the expenses HTML page listing all expenses for the given month, including the one added in step 4."
+      }
+    },
+    {
+      "name": "6. Delete Expense",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "month", "value": "{{month}}" }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/expenses/delete/{{expense_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["expenses", "delete", "{{expense_id}}"]
+        },
+        "description": "Set {{expense_id}} to the id of the expense you want to delete (check Supabase table editor, or the row order on the /expenses page). Requires the 'token' cookie. Returns 303 redirect back to /expenses."
+      }
+    },
+    {
+      "name": "7. Set Budget",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "category", "value": "Food" },
+            { "key": "month", "value": "{{month}}" },
+            { "key": "amount", "value": "5000" }
+          ]
+        },
+        "url": { "raw": "{{base_url}}/budgets/save", "host": ["{{base_url}}"], "path": ["budgets", "save"] },
+        "description": "Requires the 'token' cookie. Creates or updates the budget for the given category + month. Returns 303 redirect to /budgets."
+      }
+    },
+    {
+      "name": "8. View Budgets",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/budgets?month={{month}}",
+          "host": ["{{base_url}}"],
+          "path": ["budgets"],
+          "query": [ { "key": "month", "value": "{{month}}" } ]
+        },
+        "description": "Requires the 'token' cookie. Returns the budgets HTML page showing the budget set in step 7."
+      }
+    },
+    {
+      "name": "9. Reports",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/reports?month={{month}}",
+          "host": ["{{base_url}}"],
+          "path": ["reports"],
+          "query": [ { "key": "month", "value": "{{month}}" } ]
+        },
+        "description": "Requires the 'token' cookie. Returns the monthly report HTML page combining expenses and budgets."
+      }
+    },
+    {
+      "name": "10. Logout",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/logout", "host": ["{{base_url}}"], "path": ["logout"] },
+        "description": "Clears the 'token' cookie. Returns 303 redirect to /."
+      }
+    }
+  ]
+}
